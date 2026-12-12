@@ -260,17 +260,17 @@ const statusText: Record<string, string> = {
   <ul class="cpa-kpis">
     <li class="cpa-kpi">
       <span class="cpa-kpi-label">累计学习</span>
-      <strong class="cpa-kpi-value">{hours(totalStudy)}<em>小时</em></strong>
+      <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={hours(totalStudy)}>{hours(totalStudy)}</span><em>小时</em></strong>
       <span class="cpa-kpi-foot">听课 {hours(totalListen)} + 看书 {hours(totalRead)} + 做题 {hours(totalPractice)} 小时</span>
     </li>
     <li class="cpa-kpi">
       <span class="cpa-kpi-label">连续打卡</span>
-      <strong class="cpa-kpi-value">{streak}<em>天</em></strong>
+      <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={streak}>{streak}</span><em>天</em></strong>
       <span class="cpa-kpi-foot">最近记录 {shortDate(ref)}</span>
     </li>
     <li class="cpa-kpi">
       <span class="cpa-kpi-label">通过科目</span>
-      <strong class="cpa-kpi-value">{passedCount}<em>/ {subjects.length}</em></strong>
+      <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={passedCount}>{passedCount}</span><em>/ {subjects.length}</em></strong>
       <span class="cpa-kpi-foot">{learningCount} 科备考中</span>
     </li>
     <li class:list={['cpa-kpi', { 'is-link': Boolean(mistakeBookUrl) }]}>
@@ -281,13 +281,13 @@ const statusText: Record<string, string> = {
           aria-label={`打开${mistakeBookLabel}：共 ${mistakes.length} 条错题，累计 ${mistakeTimes} 次出错`}
         >
           <span class="cpa-kpi-label">错题条目</span>
-          <strong class="cpa-kpi-value">{mistakes.length}<em>条</em></strong>
+          <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={mistakes.length}>{mistakes.length}</span><em>条</em></strong>
           <span class="cpa-kpi-foot">累计 {mistakeTimes} 次出错 · 查看{mistakeBookLabel} <i class="solitude fas fa-arrow-right" aria-hidden="true" /></span>
         </a>
       ) : (
         <>
           <span class="cpa-kpi-label">错题条目</span>
-          <strong class="cpa-kpi-value">{mistakes.length}<em>条</em></strong>
+          <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={mistakes.length}>{mistakes.length}</span><em>条</em></strong>
           <span class="cpa-kpi-foot">累计 {mistakeTimes} 次出错</span>
         </>
       )}
@@ -402,11 +402,11 @@ const statusText: Record<string, string> = {
       <div class="cpa-total-figures">
         <div class="cpa-total-figure">
           <span class="cpa-total-label">学习时长</span>
-          <p class="cpa-total-value">{hours(totalStudy)}<span>小时</span></p>
+          <p class="cpa-total-value"><span class="cpa-num" data-countup={hours(totalStudy)}>{hours(totalStudy)}</span><span>小时</span></p>
         </div>
         <div class="cpa-total-figure is-practice">
           <span class="cpa-total-label">做题个数</span>
-          <p class="cpa-total-value">{practiceCount}<span>题</span></p>
+          <p class="cpa-total-value"><span class="cpa-num" data-countup={practiceCount}>{practiceCount}</span><span>题</span></p>
         </div>
       </div>
       <p class="cpa-total-sub">听课 {hours(totalListen)} + 看书 {hours(totalRead)} + 做题 {hours(totalPractice)} 小时 · 平均每天 {avgStudy} 分钟</p>
@@ -428,7 +428,7 @@ const statusText: Record<string, string> = {
       <h2><i class="solitude fas fa-hourglass-end" aria-hidden="true"></i>考试倒计时</h2>
       <span class="cpa-chip">{exam.label}</span>
     </div>
-    <p class="cpa-count-value">{examDays}<span>天</span></p>
+    <p class="cpa-count-value"><span class="cpa-num" data-countup={examDays}>{examDays}</span><span>天</span></p>
     <p class="cpa-count-sub">距 {examLabel}（{exam.note}）</p>
     <div class="cpa-count-progress">
       <div class="cpa-plan-progress-head">
@@ -676,6 +676,30 @@ const statusText: Record<string, string> = {
     });
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
+    });
+  }
+
+  /* 关键数字的滚动入场：无 JS 或偏好减少动效时直接显示终值 */
+  const reduceMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  ).matches;
+  if (!reduceMotion) {
+    document.querySelectorAll<HTMLElement>('[data-countup]').forEach((node) => {
+      const raw = node.dataset.countup ?? '';
+      const target = Number(raw);
+      if (!Number.isFinite(target) || target === 0) return;
+      const decimals = raw.includes('.') ? 1 : 0;
+      const duration = 720;
+      const start = performance.now();
+      node.textContent = (0).toFixed(decimals);
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - (1 - progress) ** 3;
+        node.textContent = (target * eased).toFixed(decimals);
+        if (progress < 1) requestAnimationFrame(tick);
+        else node.textContent = target.toFixed(decimals);
+      };
+      requestAnimationFrame(tick);
     });
   }
 </script>

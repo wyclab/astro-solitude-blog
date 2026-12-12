@@ -8,9 +8,12 @@ body[data-type='cpa'] #page {
 
 .cpa {
   --cpa-gap: 16px;
-  --cpa-radius: 12px;
+  --cpa-radius: 14px;
   --cpa-chart-h: 220px;
   --cpa-chart-label: 20px;
+  --cpa-line: color-mix(in srgb, var(--efu-card-border) 76%, transparent);
+  --cpa-shadow: 0 1px 1px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 3%);
+  --cpa-surface-2: color-mix(in srgb, var(--efu-secondbg) 82%, transparent);
   --cpa-practice: var(--efu-orange);
   --cpa-practice-deep: color-mix(in srgb, var(--cpa-practice) 78%, var(--efu-black));
   --cpa-read: var(--efu-green);
@@ -119,7 +122,7 @@ body[data-type='cpa'] #page {
   border: var(--style-border-always);
   border-radius: var(--cpa-radius);
   background: var(--efu-card-bg);
-  box-shadow: var(--efu-shadow-border);
+  box-shadow: var(--cpa-shadow);
 }
 
 .cpa-kpi-label {
@@ -185,7 +188,7 @@ body[data-type='cpa'] #page {
   border: var(--style-border-always);
   border-radius: var(--cpa-radius);
   background: var(--efu-card-bg);
-  box-shadow: var(--efu-shadow-border);
+  box-shadow: var(--cpa-shadow);
 }
 
 .cpa-card-head {
@@ -273,7 +276,7 @@ body[data-type='cpa'] #page {
   flex-direction: column;
   gap: 8px;
   padding: 14px 14px 12px;
-  border: 1px dashed var(--efu-card-border);
+  border: 1px solid var(--cpa-line);
   border-radius: var(--cpa-radius);
   background: var(--efu-secondbg);
   transition: border-color .3s, box-shadow .3s;
@@ -361,7 +364,7 @@ body[data-type='cpa'] #page {
   gap: 8px;
   margin: 0;
   padding: 16px 0 0;
-  border-top: 1px dashed var(--efu-card-border);
+  border-top: 1px solid var(--cpa-line);
   list-style: none;
 }
 
@@ -590,7 +593,7 @@ body[data-type='cpa'] #page {
   gap: 10px 16px;
   margin: 12px 0 0;
   padding: 12px 0 0;
-  border-top: 1px dashed var(--efu-card-border);
+  border-top: 1px solid var(--cpa-line);
   list-style: none;
 }
 
@@ -672,7 +675,7 @@ body[data-type='cpa'] #page {
   gap: 1px;
   margin: auto 0 0;
   padding: 14px 0 0;
-  border-top: 1px dashed var(--efu-card-border);
+  border-top: 1px solid var(--cpa-line);
   list-style: none;
 }
 
@@ -737,7 +740,7 @@ body[data-type='cpa'] #page {
   gap: 8px 20px;
   margin: 16px 0 0;
   padding: 14px 0 0;
-  border-top: 1px dashed var(--efu-card-border);
+  border-top: 1px solid var(--cpa-line);
   list-style: none;
 }
 
@@ -780,7 +783,7 @@ body[data-type='cpa'] #page {
 
 .cpa-compare-block + .cpa-compare-block {
   padding-left: 24px;
-  border-left: 1px dashed var(--efu-card-border);
+  border-left: 1px solid var(--cpa-line);
 }
 
 .cpa-compare-block-head {
@@ -933,7 +936,7 @@ body[data-type='cpa'] #page {
 .cpa-compare-foot {
   margin: 14px 0 0;
   padding-top: 12px;
-  border-top: 1px dashed var(--efu-card-border);
+  border-top: 1px solid var(--cpa-line);
   font-size: 12px;
   line-height: 1.5;
   color: var(--efu-secondtext);
@@ -986,7 +989,7 @@ body[data-type='cpa'] #page {
 
 .cpa-mistakes-side {
   padding-right: 20px;
-  border-right: 1px dashed var(--efu-card-border);
+  border-right: 1px solid var(--cpa-line);
 }
 
 .cpa-mistakes-total {
@@ -1208,7 +1211,7 @@ a.cpa-mistakes-total:focus-visible {
   border-radius: 14px;
   background: var(--efu-card-bg);
   color: var(--efu-fontcolor);
-  box-shadow: var(--efu-shadow-border);
+  box-shadow: var(--cpa-shadow);
 }
 
 .cpa-dialog::backdrop {
@@ -1274,7 +1277,7 @@ a.cpa-mistakes-total:focus-visible {
 .cpa-dialog-body {
   margin: 16px 0 0;
   padding: 16px 0 0;
-  border-top: 1px dashed var(--efu-card-border);
+  border-top: 1px solid var(--cpa-line);
 }
 
 .cpa-dialog-body dt {
@@ -1310,6 +1313,300 @@ a.cpa-mistakes-total:focus-visible {
   background: var(--efu-secondbg);
   color: var(--efu-fontcolor);
   font-family: var(--efu-code-font-family);
+}
+
+/* ---------- 视觉精修：克制的层级、发丝线与数字排版 ---------- */
+
+/* 页头 */
+.cpa-title {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+.cpa-kicker {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 3px 10px;
+  border-radius: var(--efu-radius-pill);
+  background: var(--cpa-surface-2);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+}
+
+.cpa-hero-meta {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.cpa-back {
+  padding: 5px 12px;
+  border: 1px solid var(--cpa-line);
+  border-radius: var(--efu-radius-pill);
+  background: var(--efu-card-bg);
+  box-shadow: var(--cpa-shadow);
+  font-size: 12.5px;
+  transition: border-color .18s, color .18s, transform .18s;
+}
+
+.cpa-back:hover {
+  border-color: var(--efu-main-op-deep);
+  color: var(--efu-main);
+  transform: translateY(-1px);
+}
+
+/* KPI 瓦片 */
+.cpa-kpi {
+  gap: 8px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--cpa-line);
+  transition: border-color .18s, transform .18s;
+}
+
+.cpa-kpi:hover {
+  border-color: var(--efu-main-op-deep);
+  transform: translateY(-1px);
+}
+
+.cpa-kpi-link {
+  gap: 8px;
+  padding: 18px 18px 16px;
+}
+
+.cpa-kpi-label {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--efu-secondtext);
+}
+
+.cpa-kpi-value {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+
+.cpa-kpi-value em {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.cpa-kpi-foot {
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* 卡片与卡片头部 */
+.cpa-card-head {
+  margin-bottom: 14px;
+}
+
+.cpa-card-head h2 {
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.cpa-card-head h2 i {
+  /* Font Awesome 7 用 .fas 的 --fa-display / --fa-width 控制尺寸，
+     且它不在 @layer 内，优先级高于本文件的层叠规则，只能改这两个变量 */
+  --fa-display: inline-grid;
+  --fa-width: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--efu-main) 14%, transparent);
+  color: var(--efu-main);
+  font-size: 12px;
+}
+
+.cpa-chip {
+  padding: 2px 9px;
+  border: 0;
+  background: var(--cpa-surface-2);
+  font-size: 11.5px;
+}
+
+/* 进度条 */
+.cpa-progress {
+  height: 6px;
+  border-radius: var(--efu-radius-pill);
+  background: var(--cpa-surface-2);
+  overflow: hidden;
+}
+
+.cpa-progress span {
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--efu-main), var(--efu-main-op-deep));
+}
+
+/* 图表 */
+.cpa-legend-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.cpa-legend li {
+  font-size: 11.5px;
+}
+
+.cpa-bars {
+  background-image: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(25% - 1px),
+    var(--cpa-line) calc(25% - 1px),
+    var(--cpa-line) 25%
+  );
+}
+
+.cpa-chart-goal {
+  border-top: 1px dotted var(--efu-main-op-deep);
+}
+
+.cpa-chart-goal span {
+  padding: 1px 7px;
+  border: 1px solid var(--cpa-line);
+  border-radius: var(--efu-radius-pill);
+  font-size: 10.5px;
+}
+
+.cpa-bar-stack {
+  border-radius: 6px 6px 4px 4px;
+  transition: transform .18s, filter .18s;
+}
+
+.cpa-bar-stack.is-zero {
+  border-radius: 2px;
+}
+
+.cpa-bar-stack:hover {
+  filter: brightness(1.05);
+}
+
+.cpa-chart-foot li {
+  font-size: 11.5px;
+}
+
+.cpa-chart-foot strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* 数字卡片 */
+.cpa-total-label,
+.cpa-total-list span {
+  font-size: 11.5px;
+}
+
+.cpa-total-value {
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.024em;
+}
+
+.cpa-total-value span {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.cpa-total-sub {
+  font-size: 12px;
+}
+
+.cpa-total-list strong {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.cpa-count-value {
+  font-weight: 600;
+  letter-spacing: -0.024em;
+}
+
+/* 数字滚动容器：只包数字，单位仍由父级 em / span 控制 */
+.cpa-num {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.cpa-total-value .cpa-num,
+.cpa-count-value .cpa-num {
+  font-size: inherit;
+  color: inherit;
+  font-weight: inherit;
+}
+
+/* 计划卡：当前年份只留一圈柔和的强调，不做发光 */
+.cpa-plan-year.is-active {
+  border-color: color-mix(in srgb, var(--efu-main) 48%, var(--cpa-line));
+  box-shadow: none;
+}
+
+.cpa-plan-year.is-active .cpa-plan-year-tag {
+  background: color-mix(in srgb, var(--efu-main) 88%, transparent);
+}
+
+/* 对比区 */
+.cpa-compare-cell strong {  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cpa-delta {
+  border-radius: var(--efu-radius-pill);
+  font-weight: 500;
+}
+
+.cpa-mini-bar {
+  border-radius: 4px 4px 2px 2px;
+}
+
+/* 错题列表 */
+.cpa-mistake {
+  border: 1px solid var(--cpa-line);
+  background: var(--efu-card-bg);
+}
+
+.cpa-mistake:hover {
+  border-color: var(--efu-main-op-deep);
+  box-shadow: var(--cpa-shadow);
+  transform: translateY(-1px);
+}
+
+.cpa-mistake-status {
+  border: 1px solid var(--cpa-line);
+}
+
+/* 弹窗 */
+.cpa-dialog-panel {
+  border: 1px solid var(--cpa-line);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 42%);
+}
+
+/* 交互可达性 */
+.cpa-back:focus-visible,
+.cpa-kpi-link:focus-visible,
+.cpa-book-link:focus-visible,
+.cpa-mistake:focus-visible,
+.cpa-dialog-close:focus-visible {
+  outline: 2px solid var(--efu-main);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cpa-kpi,
+  .cpa-back,
+  .cpa-mistake,
+  .cpa-bar-stack {
+    transition: none;
+  }
 }
 
 /* 倒计时独占整行时，数值与进度左右分栏，避免右侧留白 */
@@ -1379,7 +1676,7 @@ a.cpa-mistakes-total:focus-visible {
     padding-right: 0;
     padding-bottom: 16px;
     border-right: 0;
-    border-bottom: 1px dashed var(--efu-card-border);
+    border-bottom: 1px solid var(--cpa-line);
   }
 
   .cpa-plan-list {
@@ -1435,7 +1732,7 @@ a.cpa-mistakes-total:focus-visible {
     padding-left: 0;
     padding-top: 16px;
     border-left: 0;
-    border-top: 1px dashed var(--efu-card-border);
+    border-top: 1px solid var(--cpa-line);
   }
 
   .cpa-compare-nums {

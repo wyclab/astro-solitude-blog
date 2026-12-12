@@ -1,5 +1,6 @@
 ---
 import cpa from '../../data/cpa.json';
+import mistakeBank from '../../data/mistakes.json';
 
 interface Props {
   title?: string;
@@ -205,15 +206,55 @@ const learningCount = subjects.filter((s) => s.status === 'learning').length;
 const planPercent = Math.round((passedCount / Math.max(1, subjects.length)) * 100);
 const plan = data.plan;
 
-/* ---- 错题 ---- */
-const mistakes = data.mistakes;
+/* ---- 错题：数据源为 mistakes.json，出错次数与状态都在这里派生 ---- */
+type MistakeSession = { at: string; total: number; correct: number; wrong: string[] };
+type MistakeItem = {
+  id: string;
+  title: string;
+  subject: string;
+  chapter: string;
+  addedAt: string;
+  seedWrong?: number;
+  manualStatus?: string | null;
+  reason?: string;
+};
+const mistakeSessions = (mistakeBank.sessions ?? []) as MistakeSession[];
+const mistakeItems = mistakeBank.items as MistakeItem[];
+const lastMistakeSession = mistakeSessions.length
+  ? mistakeSessions[mistakeSessions.length - 1]
+  : null;
+const mistakes = mistakeItems.map((item) => {
+  const hits = mistakeSessions.filter((s) => s.wrong.includes(item.id));
+  const count = (item.seedWrong ?? 0) + hits.length;
+  let streakRight = 0;
+  for (let i = mistakeSessions.length - 1; i >= 0; i--) {
+    if (mistakeSessions[i].wrong.includes(item.id)) break;
+    streakRight += 1;
+  }
+  const wrongLast = lastMistakeSession
+    ? lastMistakeSession.wrong.includes(item.id)
+    : false;
+  const status =
+    item.manualStatus ??
+    (streakRight >= 2 ? '已掌握' : lastMistakeSession && !wrongLast ? '已复习' : '待复习');
+  return {
+    id: item.id,
+    title: item.title,
+    subject: item.subject,
+    chapter: item.chapter,
+    date: item.addedAt,
+    count,
+    status,
+    reason: item.reason ?? '',
+    url: `/project/mistakes/#m-${item.id}`,
+  };
+});
 const mistakeBookUrl = data.mistakeBook?.url ?? '';
 const mistakeBookLabel = data.mistakeBook?.label ?? '错题本';
-const mistakeTimes = mistakes.reduce((sum, m) => sum + (m.count ?? 1), 0);
-const pendingDetails = mistakes.filter((m) => m.pending).length;
+const mistakeTimes = mistakes.reduce((sum, m) => sum + m.count, 0);
 const subjectStats = Object.entries(
   mistakes.reduce<Record<string, number>>((acc, m) => {
-    acc[m.subject] = (acc[m.subject] ?? 0) + (m.count ?? 1);
+    acc[m.subject] = (acc[m.subject] ?? 0) + m.count;
     return acc;
   }, {}),
 ).sort((a, b) => b[1] - a[1]);
@@ -558,133 +599,59 @@ const statusText: Record<string, string> = {
               </li>
             ))}
           </ul>
-          {pendingDetails > 0 && (
-            <p class="cpa-hint"><i class="solitude fas fa-circle-info" aria-hidden="true"></i>{pendingDetails} 条错题详情待录入</p>
-          )}
         </div>
       )}
 
       {mistakes.length ? (
         <ul class="cpa-mistake-list">
-          {mistakes.map((item) => {
-            const Row = item.url ? 'a' : 'button';
-            return (
-              <li>
-                <Row
-                  class="cpa-mistake"
-                  href={item.url ?? undefined}
-                  type={item.url ? undefined : 'button'}
-                  data-cpa-mistake={item.url ? undefined : ''}
-                  data-subject={item.subject}
-                  data-chapter={item.chapter}
-                  data-title={item.title}
-                  data-date={item.date}
-                  data-count={String(item.count ?? 1)}
-                  data-reason={item.reason ?? ''}
-                  data-status={item.status ?? ''}
-                  data-detail={item.detail ?? ''}
-                  data-pending={String(Boolean(item.pending))}
-                  aria-label={item.url
-                    ? `打开${mistakeBookLabel}查看：${item.title}`
-                    : `查看错题详情：${item.title}`}
-                >
-                  <span class="cpa-mistake-main">
-                    <span class="cpa-mistake-title">{item.title}</span>
-                    <span class="cpa-mistake-meta">
-                      <span class="cpa-mistake-subject">{item.subject}</span>
-                      <span>{item.chapter}</span>
-                      <span>{shortDate(item.date)}</span>
-                    </span>
+          {mistakes.map((item) => (
+            <li>
+              <a
+                class="cpa-mistake"
+                href={item.url}
+                aria-label={`在${mistakeBookLabel}中打开：${item.title}`}
+              >
+                <span class="cpa-mistake-main">
+                  <span class="cpa-mistake-title">{item.title}</span>
+                  <span class="cpa-mistake-meta">
+                    <span class="cpa-mistake-subject">{item.subject}</span>
+                    <span>{item.chapter}</span>
+                    <span>{shortDate(item.date)}</span>
                   </span>
-                  <span class="cpa-mistake-side">
-                    <span class:list={['cpa-mistake-status', item.status === '已复习' ? 'is-done' : 'is-todo']}>{item.status}</span>
-                    <span class="cpa-mistake-count">×{item.count ?? 1}</span>
-                    {item.url
-                      ? <i class="solitude fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                      : <i class="solitude fas fa-chevron-right" aria-hidden="true"></i>}
+                </span>
+                <span class="cpa-mistake-side">
+                  <span
+                    class:list={[
+                      'cpa-mistake-status',
+                      {
+                        'is-done': item.status === '已复习',
+                        'is-mastered': item.status === '已掌握',
+                      },
+                    ]}
+                  >
+                    {item.status}
                   </span>
-                </Row>
-              </li>
-            );
-          })}
+                  <span class="cpa-mistake-count">×{item.count}</span>
+                  <i class="solitude fas fa-arrow-up-right-from-square" aria-hidden="true" />
+                </span>
+              </a>
+            </li>
+          ))}
         </ul>
       ) : (
-        <p class="cpa-empty">还没有错题记录。录入后点击条目即可查看具体错题详情。</p>
+        <p class="cpa-empty">还没有错题记录，去题库里录入后会同步到这里。</p>
       )}
     </div>
   </section>
-
-  <dialog class="cpa-dialog" id="cpa-mistake-dialog" aria-labelledby="cpa-dialog-title">
-    <div class="cpa-dialog-panel">
-      <header class="cpa-dialog-head">
-        <h3 id="cpa-dialog-title" data-field="title">错题详情</h3>
-        <button type="button" class="cpa-dialog-close" data-close aria-label="关闭">
-          <i class="solitude fas fa-xmark" aria-hidden="true"></i>
-        </button>
-      </header>
-      <div class="cpa-dialog-meta">
-        <span data-field="subject" />
-        <span data-field="chapter" />
-        <span data-field="date" />
-        <span data-field="count" />
-        <span data-field="status" />
-      </div>
-      <dl class="cpa-dialog-body">
-        <dt>错误原因</dt>
-        <dd data-field="reason" />
-        <dt>解题要点</dt>
-        <dd data-field="detail" />
-      </dl>
-      <p class="cpa-dialog-pending" data-field="pending" hidden>
-        该错题的详细内容还没录入，补充 <code>src/data/cpa.json</code> 里的 <code>detail</code> 字段后即可显示。
-      </p>
-    </div>
-  </dialog>
 </div>
 
 <script>
-  const dialog = document.getElementById(
-    'cpa-mistake-dialog',
-  ) as HTMLDialogElement | null;
-  if (dialog) {
-    const field = (name: string) =>
-      dialog.querySelector<HTMLElement>(`[data-field="${name}"]`);
-    const set = (name: string, value?: string) => {
-      const node = field(name);
-      if (node) node.textContent = value?.trim() ? value : '—';
-    };
-    const pending = field('pending');
-
-    document.querySelectorAll<HTMLElement>('[data-cpa-mistake]').forEach((row) => {
-      row.addEventListener('click', () => {
-        const row_data = row.dataset;
-        set('title', row_data.title);
-        set('subject', row_data.subject);
-        set('chapter', row_data.chapter);
-        set('date', row_data.date);
-        set('count', row_data.count ? `出错 ${row_data.count} 次` : '');
-        set('status', row_data.status);
-        set('reason', row_data.reason);
-        set('detail', row_data.detail);
-        if (pending) pending.hidden = row_data.pending !== 'true';
-        dialog.showModal();
-      });
-    });
-
-    dialog.querySelector('[data-close]')?.addEventListener('click', () => {
-      dialog.close();
-    });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-  }
-
-  /* 关键数字的滚动入场：无 JS 或偏好减少动效时直接显示终值 */
-  const reduceMotion = window.matchMedia(
-    '(prefers-reduced-motion: reduce)',
-  ).matches;
-  if (!reduceMotion) {
-    document.querySelectorAll<HTMLElement>('[data-countup]').forEach((node) => {
+  const countUp = () => {
+    const root = document.getElementById('cpa');
+    if (!root || root.dataset.countReady) return;
+    root.dataset.countReady = '1';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    root.querySelectorAll<HTMLElement>('[data-countup]').forEach((node) => {
       const raw = node.dataset.countup ?? '';
       const target = Number(raw);
       if (!Number.isFinite(target) || target === 0) return;
@@ -701,5 +668,8 @@ const statusText: Record<string, string> = {
       };
       requestAnimationFrame(tick);
     });
-  }
+  };
+
+  countUp();
+  document.addEventListener('astro:page-load', countUp);
 </script>

@@ -763,8 +763,7 @@ body[data-type='cpa'] #page {
 }
 
 /* ---------- 对比 ---------- */
-.cpa-mistake:focus-visible,
-.cpa-dialog-close:focus-visible {
+.cpa-mistake:focus-visible {
   outline: 2px solid var(--efu-main);
   outline-offset: 2px;
 }
@@ -1186,6 +1185,10 @@ a.cpa-mistakes-total:focus-visible {
   color: var(--efu-orange);
 }
 
+.cpa-mistake-status.is-mastered {
+  color: var(--efu-green);
+}
+
 .cpa-mistake-count {
   font-variant-numeric: tabular-nums;
 }
@@ -1202,120 +1205,6 @@ a.cpa-mistakes-total:focus-visible {
   font-size: 13px;
   text-align: center;
 }
-
-/* ---------- 错题详情 ---------- */
-.cpa-dialog {
-  width: min(560px, calc(100vw - 32px));
-  padding: 0;
-  border: var(--style-border-always);
-  border-radius: 14px;
-  background: var(--efu-card-bg);
-  color: var(--efu-fontcolor);
-  box-shadow: var(--cpa-shadow);
-}
-
-.cpa-dialog::backdrop {
-  background: rgba(0, 0, 0, .55);
-  backdrop-filter: blur(2px);
-}
-
-.cpa-dialog-panel {
-  padding: 20px 22px 22px;
-}
-
-.cpa-dialog-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cpa-dialog-head h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--efu-fontcolor);
-}
-
-.cpa-dialog-close {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: var(--style-border-always);
-  border-radius: 8px;
-  background: var(--efu-secondbg);
-  color: var(--efu-secondtext);
-  cursor: pointer;
-  transition: color .2s, border-color .2s;
-}
-
-.cpa-dialog-close:hover {
-  color: var(--efu-fontcolor);
-  border-color: var(--efu-main);
-}
-
-.cpa-dialog-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 0;
-}
-
-.cpa-dialog-meta span {
-  padding: 3px 9px;
-  border-radius: var(--efu-radius-pill);
-  background: var(--efu-secondbg);
-  color: var(--efu-secondtext);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.cpa-dialog-body {
-  margin: 16px 0 0;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--cpa-line);
-}
-
-.cpa-dialog-body dt {
-  margin-bottom: 6px;
-  font-size: 12px;
-  color: var(--efu-secondtext);
-}
-
-.cpa-dialog-body dd {
-  margin: 0 0 14px;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--efu-fontcolor);
-}
-
-.cpa-dialog-body dd:last-child {
-  margin-bottom: 0;
-}
-
-.cpa-dialog-pending {
-  margin: 14px 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--efu-main-op-light);
-  color: var(--efu-secondtext);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.cpa-dialog-pending code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--efu-secondbg);
-  color: var(--efu-fontcolor);
-  font-family: var(--efu-code-font-family);
-}
-
-/* ---------- 视觉精修：克制的层级、发丝线与数字排版 ---------- */
 
 /* 页头 */
 .cpa-title {
@@ -1584,18 +1473,10 @@ a.cpa-mistakes-total:focus-visible {
 }
 
 /* 弹窗 */
-.cpa-dialog-panel {
-  border: 1px solid var(--cpa-line);
-  border-radius: 16px;
-  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 42%);
-}
-
-/* 交互可达性 */
 .cpa-back:focus-visible,
 .cpa-kpi-link:focus-visible,
 .cpa-book-link:focus-visible,
-.cpa-mistake:focus-visible,
-.cpa-dialog-close:focus-visible {
+.cpa-mistake:focus-visible {
   outline: 2px solid var(--efu-main);
   outline-offset: 2px;
 }
@@ -1765,7 +1646,9 @@ a.cpa-mistakes-total:focus-visible {
   }
 
   .cpa-mistake-status {
-    display: none;
+    /* 三态（待复习 / 已复习 / 已掌握）在窄屏也有信息量，保留但收小 */
+    padding: 1px 6px;
+    font-size: 11px;
   }
 }
 

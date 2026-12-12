@@ -1,0 +1,37 @@
+---
+/* 旧文章 /p/cpa-mistakes/ 已迁移到题库，这里做静态跳转，避免外链撞 404。 */
+import { url, absolute } from '../../lib/site';
+
+const target = url('/project/mistakes/');
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CPA 错题本已迁移 | 云川博客</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={absolute('/project/mistakes/')} />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background: #f7f8fa;
+        color: #333;
+        font: 14px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      main { padding: 32px; text-align: center; }
+      a { color: #e38100; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p>CPA 错题本已经升级成题库，正在跳转…</p>
+      <p><a href={target}>如果没自动跳转，点这里打开 CPA 错题题库</a></p>
+    </main>
+  </body>
+</html>

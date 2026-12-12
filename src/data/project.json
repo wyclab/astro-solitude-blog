@@ -10,6 +10,13 @@
           "description": "挑战CPA记录过程",
           "image": "https://static.667667.xyz/2026/2026-10-31-9cd3bf.jpeg",
           "link": "/project/cpa/"
+        },
+        {
+          "name": "CPA错题题库",
+          "specification": "错题归档 · 抽认自测",
+          "description": "做错的题、正确答案与错因，可筛选可自测",
+          "image": "https://static.667667.xyz/2026/2026-11-08-b88610.jpeg",
+          "link": "/project/mistakes/"
         }
       ]
     }

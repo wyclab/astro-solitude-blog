@@ -26,6 +26,7 @@ import About from '../components/pages/About.astro';
 import Links from '../components/pages/Links.astro';
 import Project from '../components/pages/Project.astro';
 import CpaDashboard from '../components/pages/CpaDashboard.astro';
+import Mistakes from '../components/pages/Mistakes.astro';
 import Brevity from '../components/pages/Brevity.astro';
 import Archive from '../components/pages/Archive.astro';
 import RecentComments from '../components/pages/RecentComments.astro';
@@ -54,6 +55,7 @@ const hideAside =
     'links',
     'project',
     'cpa',
+    'mistakes',
     'brevity',
     'recentcomment',
     'message',
@@ -344,6 +346,11 @@ const commentsEnabled =
               title={route.title}
               description={String(p.description ?? '')}
               data={pageData(p.data, 'cpa')}
+            />
+          ) : type === 'mistakes' ? (
+            <Mistakes
+              title={route.title}
+              description={String(p.description ?? '')}
             />
           ) : type === 'brevity' ? (
             <Brevity data={pageData(p.data, 'brevity')} />

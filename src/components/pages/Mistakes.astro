@@ -1,0 +1,659 @@
+---
+import bank from '../../data/mistakes.json';
+import { url } from '../../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title = 'CPA 错题题库', description = '' } = Astro.props;
+
+type Session = { at: string; total: number; correct: number; wrong: string[] };
+type Point = { label: string; value: string };
+type Item = {
+  id: string;
+  title: string;
+  subject: string;
+  chapter: string;
+  type: string;
+  difficulty?: number;
+  addedAt: string;
+  seedWrong?: number;
+  manualStatus?: string | null;
+  stem: string;
+  options: { key: string; text: string }[];
+  answer: string[];
+  analysis: string[];
+  points?: Point[];
+  traps?: string[];
+  reason?: string;
+};
+
+const sessions = (bank.sessions ?? []) as Session[];
+const items = bank.items as Item[];
+
+const statusKey: Record<string, string> = {
+  待复习: 'todo',
+  已复习: 'reviewed',
+  已掌握: 'mastered',
+};
+const shortDate = (at: string) => {
+  const [d] = at.split('T');
+  return `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+};
+
+const lastSession = sessions.length ? sessions[sessions.length - 1] : null;
+const enriched = items.map((item) => {
+  const hits = sessions.filter((s) => s.wrong.includes(item.id));
+  const wrongCount = (item.seedWrong ?? 0) + hits.length;
+  const lastWrongAt = hits.length ? hits[hits.length - 1].at : null;
+  const lastResult = lastSession
+    ? lastSession.wrong.includes(item.id)
+      ? '错'
+      : '对'
+    : null;
+  let streakRight = 0;
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    if (sessions[i].wrong.includes(item.id)) break;
+    streakRight += 1;
+  }
+  const status =
+    item.manualStatus ??
+    (streakRight >= 2 ? '已掌握' : lastResult === '对' ? '已复习' : '待复习');
+  const search = [
+    item.title,
+    item.stem,
+    item.subject,
+    item.chapter,
+    item.reason ?? '',
+    ...item.options.map((o) => o.text),
+    ...item.analysis,
+    ...(item.points ?? []).map((p) => `${p.label} ${p.value}`),
+    ...(item.traps ?? []),
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+  return { ...item, wrongCount, lastWrongAt, lastResult, status, search };
+});
+
+const total = enriched.length;
+const todoCount = enriched.filter((i) => i.status === '待复习').length;
+const masteredCount = enriched.filter((i) => i.status === '已掌握').length;
+const reviewedCount = enriched.filter((i) => i.status === '已复习').length;
+const totalWrong = enriched.reduce((sum, i) => sum + i.wrongCount, 0);
+const answered = sessions.reduce((sum, s) => sum + s.total, 0);
+const right = sessions.reduce((sum, s) => sum + s.correct, 0);
+const accuracy = answered ? Math.round((right / answered) * 100) : null;
+const subjects = [...new Set(items.map((i) => i.subject))];
+const chapters = [...new Set(items.map((i) => i.chapter))];
+
+const quizPayload = enriched.map((i) => ({
+  id: i.id,
+  title: i.title,
+  subject: i.subject,
+  chapter: i.chapter,
+  type: i.type,
+  stem: i.stem,
+  options: i.options,
+  answer: i.answer,
+  analysis: i.analysis,
+  points: i.points ?? [],
+  traps: i.traps ?? [],
+}));
+---
+
+<div class="cpa mis" id="mis">
+  <header class="cpa-hero">
+    <div class="cpa-hero-text">
+      {description && <p class="cpa-kicker">{description}</p>}
+      <h1 class="cpa-title">{title}</h1>
+      <p class="cpa-hero-meta">
+        共 {total} 题 · {subjects.length} 个科目 · {lastSession
+          ? `最近自测 ${shortDate(lastSession.at)}`
+          : '还没有自测记录'}
+      </p>
+    </div>
+    <div class="cpa-hero-side">
+      <a class="cpa-back" href={url('/project/')}>
+        <i class="solitude fas fa-arrow-left" aria-hidden="true" />项目列表
+      </a>
+      <a class="cpa-back" href={url('/project/cpa/')}>
+        <i class="solitude fas fa-chart-simple" aria-hidden="true" />学习看板
+      </a>
+    </div>
+  </header>
+
+  <ul class="cpa-kpis">
+    <li class="cpa-kpi">
+      <span class="cpa-kpi-label">题目总数</span>
+      <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={total}>{total}</span><em>题</em></strong>
+      <span class="cpa-kpi-foot">待复习 {todoCount} · 已复习 {reviewedCount}</span>
+    </li>
+    <li class="cpa-kpi">
+      <span class="cpa-kpi-label">已掌握</span>
+      <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={masteredCount}>{masteredCount}</span><em>题</em></strong>
+      <span class="cpa-kpi-foot">连续答对 2 次自动计入</span>
+    </li>
+    <li class="cpa-kpi">
+      <span class="cpa-kpi-label">累计出错</span>
+      <strong class="cpa-kpi-value"><span class="cpa-num" data-countup={totalWrong}>{totalWrong}</span><em>次</em></strong>
+      <span class="cpa-kpi-foot">含迁移前的记录</span>
+    </li>
+    <li class="cpa-kpi">
+      <span class="cpa-kpi-label">自测正确率</span>
+      <strong class="cpa-kpi-value">
+        {accuracy === null ? <span class="cpa-num">—</span> : <span class="cpa-num" data-countup={accuracy}>{accuracy}</span>}<em>{accuracy === null ? '' : '%'}</em>
+      </strong>
+      <span class="cpa-kpi-foot">{answered ? `累计作答 ${answered} 题次` : '做完一轮自测后统计'}</span>
+    </li>
+  </ul>
+
+  <section class="cpa-card mis-bank" data-view="list">
+    <div class="cpa-card-head">
+      <h2><i class="solitude fas fa-layer-group" aria-hidden="true" />题库</h2>
+      <div class="mis-switch" role="tablist" aria-label="视图切换">
+        <button type="button" role="tab" class="mis-switch-btn is-active" data-view-btn="list" aria-selected="true">列表</button>
+        <button type="button" role="tab" class="mis-switch-btn" data-view-btn="quiz" aria-selected="false">自测</button>
+      </div>
+    </div>
+
+    <div class="mis-toolbar" data-toolbar>
+      <div class="mis-filters">
+        <div class="mis-pills" role="group" aria-label="按科目筛选">
+          <button type="button" class="mis-pill is-active" data-filter="subject" data-value="全部">全部</button>
+          {subjects.map((s) => (
+            <button type="button" class="mis-pill" data-filter="subject" data-value={s}>{s}</button>
+          ))}
+        </div>
+        <div class="mis-selects">
+          <label class="mis-select">
+            <span>章节</span>
+            <select data-filter="chapter">
+              <option value="全部">全部章节</option>
+              {chapters.map((c) => <option value={c}>{c}</option>)}
+            </select>
+          </label>
+          <div class="mis-pills" role="group" aria-label="按状态筛选">
+            <button type="button" class="mis-pill is-active" data-filter="status" data-value="全部">全部状态</button>
+            <button type="button" class="mis-pill" data-filter="status" data-value="待复习">待复习</button>
+            <button type="button" class="mis-pill" data-filter="status" data-value="已复习">已复习</button>
+            <button type="button" class="mis-pill" data-filter="status" data-value="已掌握">已掌握</button>
+          </div>
+        </div>
+        <div class="mis-search">
+          <i class="solitude fas fa-magnifying-glass" aria-hidden="true" />
+          <input type="search" placeholder="搜题干、考点、错因…" aria-label="搜索题目" data-search-input />
+          <button type="button" class="mis-search-clear" data-search-clear hidden aria-label="清空搜索">
+            <i class="solitude fas fa-xmark" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <div class="mis-toolbar-foot">
+        <span class="mis-count" data-count-text>共 {total} 题</span>
+        <button type="button" class="mis-quiz-start" data-quiz-start>
+          <i class="solitude fas fa-circle-play" aria-hidden="true" />开始自测
+        </button>
+      </div>
+    </div>
+
+    <ul class="mis-list" data-list>
+      {enriched.map((item) => (
+        <li
+          class="mis-item"
+          id={`m-${item.id}`}
+          data-id={item.id}
+          data-subject={item.subject}
+          data-chapter={item.chapter}
+          data-status={item.status}
+          data-search={item.search}
+        >
+          <button
+            type="button"
+            class="mis-item-head"
+            aria-expanded="false"
+            aria-controls={`m-${item.id}-body`}
+          >
+            <span class="mis-item-id">{item.id}</span>
+            <span class="mis-item-main">
+              <span class="mis-item-title">
+                {item.title}
+                <em>{item.type}</em>
+              </span>
+              <span class="mis-item-meta">
+                {item.subject} · {item.chapter} · 错 {item.wrongCount} 次
+                {item.lastWrongAt && ` · 最近 ${shortDate(item.lastWrongAt)}`}
+              </span>
+            </span>
+            <span class:list={['mis-status', `is-${statusKey[item.status] ?? 'todo'}`]}>{item.status}</span>
+            <i class="solitude fas fa-chevron-down mis-chevron" aria-hidden="true" />
+          </button>
+
+          <div class="mis-item-body" id={`m-${item.id}-body`} hidden>
+            <p class="mis-stem">{item.stem}</p>
+            <ul class="mis-options">
+              {item.options.map((o) => (
+                <li class:list={['mis-opt', { 'is-answer': item.answer.includes(o.key) }]}>
+                  <b>{o.key}</b>
+                  <span>{o.text}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="mis-answer">
+              <span>正确答案</span>
+              <strong>{item.answer.join('、')}</strong>
+            </p>
+            <div class="mis-analysis">
+              {item.analysis.map((para) => <p>{para}</p>)}
+            </div>
+            {item.points && item.points.length > 0 && (
+              <ul class="mis-points">
+                {item.points.map((point) => (
+                  <li>
+                    <span>{point.label}</span>
+                    <strong>{point.value}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {item.traps && item.traps.length > 0 && (
+              <ul class="mis-traps">
+                {item.traps.map((trap) => (
+                  <li><i class="solitude fas fa-triangle-exclamation" aria-hidden="true" />{trap}</li>
+                ))}
+              </ul>
+            )}
+            {item.reason && (
+              <p class="mis-reason"><span>当时错因</span>{item.reason}</p>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+
+    <p class="mis-empty" data-empty hidden>
+      <i class="solitude fas fa-inbox" aria-hidden="true" />没有符合条件的题目，换个筛选试试。
+    </p>
+  </section>
+
+  <section class="cpa-card mis-quiz" data-quiz hidden>
+    <div class="cpa-card-head">
+      <h2><i class="solitude fas fa-circle-play" aria-hidden="true" />自测</h2>
+      <div class="mis-quiz-head-right">
+        <span class="cpa-chip" data-quiz-progress>—</span>
+        <button type="button" class="mis-quiz-exit" data-quiz-exit>退出自测</button>
+      </div>
+    </div>
+    <div class="mis-quiz-bar" aria-hidden="true"><span data-quiz-fill /></div>
+    <div class="mis-quiz-body" data-quiz-body />
+  </section>
+</div>
+
+<script type="application/json" id="mis-quiz-data" is:inline set:html={JSON.stringify(quizPayload)} />
+
+<script>
+  type Option = { key: string; text: string };
+  type Point = { label: string; value: string };
+  type QItem = {
+    id: string;
+    title: string;
+    subject: string;
+    chapter: string;
+    type: string;
+    stem: string;
+    options: Option[];
+    answer: string[];
+    analysis: string[];
+    points: Point[];
+    traps: string[];
+  };
+
+  const init = () => {
+    // 客户端路由会复用已加载的模块脚本，这里用 astro:page-load 重新初始化。
+    const root = document.getElementById('mis');
+    if (!root || root.dataset.misReady) return;
+    root.dataset.misReady = '1';
+    const bank = JSON.parse(
+      document.getElementById('mis-quiz-data')?.textContent ?? '[]',
+    ) as QItem[];
+
+    /* ---------- 列表：筛选与折叠 ---------- */
+    const bankCard = root.querySelector<HTMLElement>('.mis-bank')!;
+    const empty = root.querySelector<HTMLElement>('[data-empty]')!;
+    const countText = root.querySelector<HTMLElement>('[data-count-text]')!;
+    const searchInput = root.querySelector<HTMLInputElement>('[data-search-input]')!;
+    const searchClear = root.querySelector<HTMLElement>('[data-search-clear]')!;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('.mis-item'));
+    const state = { subject: '全部', chapter: '全部', status: '全部', q: '' };
+
+    const applyFilter = () => {
+      let shown = 0;
+      for (const row of rows) {
+        const match =
+          (state.subject === '全部' || row.dataset.subject === state.subject) &&
+          (state.chapter === '全部' || row.dataset.chapter === state.chapter) &&
+          (state.status === '全部' || row.dataset.status === state.status) &&
+          (!state.q || (row.dataset.search ?? '').includes(state.q));
+        row.hidden = !match;
+        if (match) shown++;
+      }
+      empty.hidden = shown > 0;
+      countText.textContent =
+        shown === rows.length ? `共 ${rows.length} 题` : `筛选出 ${shown} / ${rows.length} 题`;
+      searchClear.hidden = !state.q;
+    };
+
+    for (const pill of Array.from(root.querySelectorAll<HTMLElement>('.mis-pill'))) {
+      pill.addEventListener('click', () => {
+        const kind = pill.dataset.filter as 'subject' | 'chapter' | 'status';
+        const value = pill.dataset.value ?? '全部';
+        state[kind] = value;
+        for (const sib of Array.from(
+          pill.parentElement?.querySelectorAll('.mis-pill') ?? [],
+        )) {
+          sib.classList.toggle('is-active', sib === pill);
+        }
+        applyFilter();
+      });
+    }
+
+    root.querySelector<HTMLSelectElement>('[data-filter="chapter"]')?.addEventListener(
+      'change',
+      (event) => {
+        state.chapter = (event.currentTarget as HTMLSelectElement).value;
+        applyFilter();
+      },
+    );
+
+    searchInput.addEventListener('input', () => {
+      state.q = searchInput.value.trim().toLowerCase();
+      applyFilter();
+    });
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      state.q = '';
+      applyFilter();
+      searchInput.focus();
+    });
+
+    for (const head of Array.from(root.querySelectorAll<HTMLElement>('.mis-item-head'))) {
+      head.addEventListener('click', () => {
+        const open = head.getAttribute('aria-expanded') === 'true';
+        head.setAttribute('aria-expanded', String(!open));
+        const body = root.querySelector<HTMLElement>(`#${head.getAttribute('aria-controls')}`);
+        if (body) body.hidden = open;
+      });
+    }
+
+    const openByHash = () => {
+      const id = location.hash.replace('#', '');
+      if (!id) return;
+      const row = root.querySelector<HTMLElement>(`#${id}`);
+      const head = row?.querySelector<HTMLElement>('.mis-item-head');
+      if (row && head) {
+        head.setAttribute('aria-expanded', 'true');
+        const body = root.querySelector<HTMLElement>(`#${id}-body`);
+        if (body) body.hidden = false;
+        row.scrollIntoView({ block: 'center' });
+      }
+    };
+    openByHash();
+    window.addEventListener('hashchange', openByHash);
+
+    /* ---------- 自测 ---------- */
+    const quizCard = root.querySelector<HTMLElement>('[data-quiz]')!;
+    const quizBody = root.querySelector<HTMLElement>('[data-quiz-body]')!;
+    const quizProgress = root.querySelector<HTMLElement>('[data-quiz-progress]')!;
+    const quizFill = root.querySelector<HTMLElement>('[data-quiz-fill]')!;
+    const switchBtns = Array.from(root.querySelectorAll<HTMLElement>('[data-view-btn]'));
+    const quizStart = root.querySelector<HTMLElement>('[data-quiz-start]')!;
+    const quizExit = root.querySelector<HTMLElement>('[data-quiz-exit]')!;
+
+    let order: QItem[] = [];
+    let cursor = 0;
+    let picked = new Set<string>();
+    let answered = false;
+    const results: { id: string; ok: boolean }[] = [];
+
+    const byId = new Map<string, QItem>(bank.map((item) => [item.id, item]));
+
+    const setView = (view: 'list' | 'quiz') => {
+      bankCard.hidden = view === 'quiz';
+      quizCard.hidden = view === 'list';
+      for (const btn of switchBtns) {
+        const active = btn.dataset.viewBtn === view;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+      }
+    };
+
+    const listScope = () => {
+      const scope = new Set<string>();
+      for (const row of rows) if (!row.hidden) scope.add(row.dataset.id ?? '');
+      scope.delete('');
+      return [...scope];
+    };
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const stamp = () => {
+      const now = new Date();
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(
+        now.getHours(),
+      )}:${pad(now.getMinutes())}`;
+    };
+    const syncLine = (scopeSize: number) => {
+      const wrong = results.filter((r) => !r.ok).map((r) => r.id);
+      const right = results.length - wrong.length;
+      return `[cpa-quiz] ${stamp()} | ${scopeSize} 题 | 对 ${right} 错 ${wrong.length} | 错题: ${
+        wrong.length ? wrong.join(', ') : '无'
+      }`;
+    };
+
+    const h = (text: string) =>
+      text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const renderQuestion = () => {
+      const item = order[cursor];
+      if (!item) return renderSummary();
+      answered = false;
+      picked = new Set();
+      quizProgress.textContent = `${cursor + 1} / ${order.length}`;
+      quizFill.style.width = `${((cursor + 1) / order.length) * 100}%`;
+      const isMulti = item.answer.length > 1;
+      quizBody.innerHTML = `
+        <div class="mis-q-head">
+          <span class="mis-status is-todo">第 ${cursor + 1} 题</span>
+          <span class="mis-q-meta">${h(item.subject)} · ${h(item.chapter)} · ${h(item.type)}</span>
+        </div>
+        <p class="mis-q-stem">${h(item.stem)}</p>
+        <ul class="mis-q-options" role="group" aria-label="选项">
+          ${item.options
+            .map(
+              (o) =>
+                `<li><button type="button" class="mis-q-opt" data-key="${h(o.key)}"><b>${h(
+                  o.key,
+                )}</b><span>${h(o.text)}</span></button></li>`,
+            )
+            .join('')}
+        </ul>
+        <div class="mis-q-actions">
+          ${isMulti ? '<button type="button" class="mis-q-submit" data-submit disabled>提交答案</button>' : ''}
+          <span class="mis-q-hint">${isMulti ? '多选题：选好后再提交' : '单选题：点选项即判定'}</span>
+        </div>
+        <div class="mis-q-explain" data-explain hidden></div>
+      `;
+      for (const btn of Array.from(quizBody.querySelectorAll<HTMLElement>('.mis-q-opt'))) {
+        btn.addEventListener('click', () => {
+          if (answered) return;
+          const key = btn.dataset.key ?? '';
+          if (item.answer.length === 1) {
+            submit([key]);
+          } else {
+            if (picked.has(key)) picked.delete(key);
+            else picked.add(key);
+            btn.classList.toggle('is-picked', picked.has(key));
+            const submitBtn = quizBody.querySelector<HTMLButtonElement>('[data-submit]');
+            if (submitBtn) submitBtn.disabled = picked.size === 0;
+          }
+        });
+      }
+      quizBody.querySelector<HTMLElement>('[data-submit]')?.addEventListener('click', () => {
+        if (!answered) submit([...picked]);
+      });
+    };
+
+    const submit = (keys: string[]) => {
+      const item = order[cursor];
+      answered = true;
+      const ok =
+        keys.length === item.answer.length && keys.every((k) => item.answer.includes(k));
+      results.push({ id: item.id, ok });
+
+      for (const btn of Array.from(
+        quizBody.querySelectorAll<HTMLButtonElement>('.mis-q-opt'),
+      )) {
+        const key = btn.dataset.key ?? '';
+        btn.disabled = true;
+        if (item.answer.includes(key)) btn.classList.add('is-correct');
+        if (keys.includes(key) && !item.answer.includes(key)) btn.classList.add('is-wrong');
+        if (keys.includes(key)) {
+          const tag = document.createElement('i');
+          tag.className = 'mis-q-picked';
+          tag.textContent = '你选的';
+          btn.appendChild(tag);
+        }
+      }
+      quizBody.querySelector<HTMLElement>('[data-submit]')?.remove();
+      quizBody.querySelector<HTMLElement>('.mis-q-hint')?.remove();
+      const explain = quizBody.querySelector<HTMLElement>('[data-explain]');
+      if (explain) {
+        explain.hidden = false;
+        explain.innerHTML = `
+          <p class="mis-q-verdict ${ok ? 'is-ok' : 'is-no'}">
+            <i class="solitude fas ${ok ? 'fa-circle-check' : 'fa-circle-xmark'}" aria-hidden="true"></i>
+            ${ok ? '答对了' : `答错了，正确答案是 ${h(item.answer.join('、'))}`}
+          </p>
+          ${item.analysis.map((p) => `<p>${h(p)}</p>`).join('')}
+          ${
+            item.points.length
+              ? `<ul class="mis-points">${item.points
+                  .map((p) => `<li><span>${h(p.label)}</span><strong>${h(p.value)}</strong></li>`)
+                  .join('')}</ul>`
+              : ''
+          }
+          ${
+            item.traps.length
+              ? `<ul class="mis-traps">${item.traps
+                  .map((t) => `<li>${h(t)}</li>`)
+                  .join('')}</ul>`
+              : ''
+          }
+          <div class="mis-q-actions">
+            <button type="button" class="mis-q-next" data-next>${
+              cursor + 1 >= order.length ? '看本轮结果' : '下一题'
+            }</button>
+          </div>
+        `;
+        explain.querySelector<HTMLElement>('[data-next]')?.addEventListener('click', () => {
+          cursor += 1;
+          renderQuestion();
+        });
+      }
+    };
+
+    const renderSummary = () => {
+      const wrongIds = results.filter((r) => !r.ok).map((r) => r.id);
+      const rightCount = results.length - wrongIds.length;
+      const rate = results.length ? Math.round((rightCount / results.length) * 100) : 0;
+      quizProgress.textContent = `${results.length} / ${order.length}`;
+      quizFill.style.width = '100%';
+      quizBody.innerHTML = `
+        <div class="mis-sum">
+          <p class="mis-sum-rate"><span>${rate}</span>%</p>
+          <p class="mis-sum-line">本轮 ${results.length} 题 · 答对 ${rightCount} 题 · 答错 ${
+            wrongIds.length
+          } 题</p>
+          ${
+            wrongIds.length
+              ? `<p class="mis-sum-wrong">错题：${wrongIds.map((id) => `#${id}`).join('　')}</p>`
+              : '<p class="mis-sum-wrong">全部答对，这一轮没有错题。</p>'
+          }
+          <label class="mis-sync">
+            <span>把下面这行发给我，就能把本轮结果记进题库</span>
+            <textarea readonly rows="2" data-sync-text>${h(syncLine(results.length))}</textarea>
+          </label>
+          <div class="mis-q-actions">
+            <button type="button" class="mis-q-next" data-copy>复制结果</button>
+            ${wrongIds.length ? '<button type="button" class="mis-q-ghost" data-redo-wrong>只重做错题</button>' : ''}
+            <button type="button" class="mis-q-ghost" data-redo-all>重做一轮</button>
+            <button type="button" class="mis-q-ghost" data-back-list>回到列表</button>
+          </div>
+          <p class="mis-copy-tip" data-copy-tip hidden>已复制到剪贴板</p>
+        </div>
+      `;
+      const textarea = quizBody.querySelector<HTMLTextAreaElement>('[data-sync-text]');
+      quizBody.querySelector<HTMLElement>('[data-copy]')?.addEventListener('click', async () => {
+        const text = textarea?.value ?? '';
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          textarea?.select();
+          document.execCommand?.('copy');
+        }
+        const tip = quizBody.querySelector<HTMLElement>('[data-copy-tip]');
+        if (tip) {
+          tip.hidden = false;
+          setTimeout(() => (tip.hidden = true), 2400);
+        }
+      });
+      quizBody
+        .querySelector<HTMLElement>('[data-redo-wrong]')
+        ?.addEventListener('click', () =>
+          startQuiz(wrongIds.map((id) => byId.get(id)).filter(Boolean) as QItem[]),
+        );
+      quizBody
+        .querySelector<HTMLElement>('[data-redo-all]')
+        ?.addEventListener('click', () => startQuiz(scopeItems()));
+      quizBody
+        .querySelector<HTMLElement>('[data-back-list]')
+        ?.addEventListener('click', () => setView('list'));
+    };
+
+    const scopeItems = () => {
+      const ids = listScope();
+      return (ids.length ? ids : bank.map((i: QItem) => i.id))
+        .map((id) => byId.get(id))
+        .filter(Boolean) as QItem[];
+    };
+
+    const startQuiz = (items: QItem[]) => {
+      order = items;
+      cursor = 0;
+      results.length = 0;
+      setView('quiz');
+      renderQuestion();
+    };
+
+    quizStart.addEventListener('click', () => {
+      const items = scopeItems();
+      if (!items.length) return;
+      startQuiz(items);
+    });
+    quizExit.addEventListener('click', () => setView('list'));
+    for (const btn of switchBtns) {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.viewBtn === 'quiz') {
+          const items = scopeItems();
+          if (items.length) startQuiz(items);
+        } else {
+          setView('list');
+        }
+      });
+    }
+
+    applyFilter();
+  };
+
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>

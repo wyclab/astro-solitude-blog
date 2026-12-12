@@ -1,5 +1,6 @@
 ---
 import bank from '../../data/mistakes.json';
+import noteBank from '../../data/notes.json';
 import { url } from '../../lib/site';
 
 interface Props {
@@ -10,6 +11,17 @@ const { title = 'CPA 错题题库', description = '' } = Astro.props;
 
 type Session = { at: string; total: number; correct: number; wrong: string[] };
 type Point = { label: string; value: string };
+type Note = {
+  id: string;
+  subject: string;
+  chapter: string;
+  title: string;
+  summary?: string;
+  addedAt: string;
+  points?: Point[];
+  memo?: string;
+  traps?: string[];
+};
 type Item = {
   id: string;
   title: string;
@@ -88,6 +100,29 @@ const accuracy = answered ? Math.round((right / answered) * 100) : null;
 const subjects = [...new Set(items.map((i) => i.subject))];
 const chapters = [...new Set(items.map((i) => i.chapter))];
 
+/* ---- 考点 / 闪记 ---- */
+const noteItems = (noteBank.items ?? []) as Note[];
+const notes = noteItems.map((note) => ({
+  ...note,
+  points: note.points ?? [],
+  traps: note.traps ?? [],
+  search: [
+    note.title,
+    note.subject,
+    note.chapter,
+    note.summary ?? '',
+    note.memo ? `口诀 ${note.memo}` : '',
+    ...(note.points ?? []).map((p) => `${p.label} ${p.value}`),
+    ...(note.traps ?? []),
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase(),
+}));
+const noteTotal = notes.length;
+const noteSubjects = [...new Set(notes.map((n) => n.subject))];
+const noteChapters = [...new Set(notes.map((n) => n.chapter))];
+
 const quizPayload = enriched.map((i) => ({
   id: i.id,
   title: i.title,
@@ -109,7 +144,7 @@ const quizPayload = enriched.map((i) => ({
       {description && <p class="cpa-kicker">{description}</p>}
       <h1 class="cpa-title">{title}</h1>
       <p class="cpa-hero-meta">
-        共 {total} 题 · {subjects.length} 个科目 · {lastSession
+        错题 {total} 道 · 考点 {noteTotal} 条 · {subjects.length} 个科目 · {lastSession
           ? `最近自测 ${shortDate(lastSession.at)}`
           : '还没有自测记录'}
       </p>
@@ -151,13 +186,23 @@ const quizPayload = enriched.map((i) => ({
 
   <section class="cpa-card mis-bank" data-view="list">
     <div class="cpa-card-head">
-      <h2><i class="solitude fas fa-layer-group" aria-hidden="true" />题库</h2>
-      <div class="mis-switch" role="tablist" aria-label="视图切换">
+      <h2><i class="solitude fas fa-layer-group" aria-hidden="true" />错题与考点</h2>
+      <div class="mis-switch" data-view-switch role="tablist" aria-label="视图切换">
         <button type="button" role="tab" class="mis-switch-btn is-active" data-view-btn="list" aria-selected="true">列表</button>
         <button type="button" role="tab" class="mis-switch-btn" data-view-btn="quiz" aria-selected="false">自测</button>
       </div>
     </div>
 
+    <div class="mis-tabs" role="tablist" aria-label="内容切换">
+      <button type="button" role="tab" class="mis-tab is-active" data-tab="mistakes" aria-selected="true">
+        错题<em>{total}</em>
+      </button>
+      <button type="button" role="tab" class="mis-tab" data-tab="notes" aria-selected="false">
+        考点<em>{noteTotal}</em>
+      </button>
+    </div>
+
+    <div data-pane="mistakes">
     <div class="mis-toolbar" data-toolbar>
       <div class="mis-filters">
         <div class="mis-pills" role="group" aria-label="按科目筛选">
@@ -274,6 +319,95 @@ const quizPayload = enriched.map((i) => ({
     <p class="mis-empty" data-empty hidden>
       <i class="solitude fas fa-inbox" aria-hidden="true" />没有符合条件的题目，换个筛选试试。
     </p>
+    </div>
+
+    <div data-pane="notes" hidden>
+      <div class="mis-toolbar">
+        <div class="mis-filters">
+          <div class="mis-pills" role="group" aria-label="按科目筛选考点">
+            <button type="button" class="mis-pill is-active" data-note-filter="subject" data-value="全部">全部</button>
+            {noteSubjects.map((s) => (
+              <button type="button" class="mis-pill" data-note-filter="subject" data-value={s}>{s}</button>
+            ))}
+          </div>
+          <div class="mis-selects">
+            <label class="mis-select">
+              <span>章节</span>
+              <select data-note-filter="chapter">
+                <option value="全部">全部章节</option>
+                {noteChapters.map((c) => <option value={c}>{c}</option>)}
+              </select>
+            </label>
+          </div>
+          <div class="mis-search">
+            <i class="solitude fas fa-magnifying-glass" aria-hidden="true" />
+            <input type="search" placeholder="搜考点、口诀、易错…" aria-label="搜索考点" data-note-search />
+            <button type="button" class="mis-search-clear" data-note-clear hidden aria-label="清空搜索">
+              <i class="solitude fas fa-xmark" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        <div class="mis-toolbar-foot">
+          <span class="mis-count" data-note-count>共 {noteTotal} 条</span>
+        </div>
+      </div>
+
+      <ul class="mis-list mis-notes" data-note-list>
+        {notes.map((note) => (
+          <li
+            class="mis-item mis-note"
+            id={note.id}
+            data-subject={note.subject}
+            data-chapter={note.chapter}
+            data-search={note.search}
+          >
+            <button
+              type="button"
+              class="mis-item-head"
+              aria-expanded="false"
+              aria-controls={`${note.id}-body`}
+            >
+              <span class="mis-item-id">{note.id}</span>
+              <span class="mis-item-main">
+                <span class="mis-item-title">{note.title}</span>
+                <span class="mis-item-meta">
+                  {note.subject} · {note.chapter} · {note.points.length} 个要点
+                </span>
+              </span>
+              <i class="solitude fas fa-chevron-down mis-chevron" aria-hidden="true" />
+            </button>
+
+            <div class="mis-item-body" id={`${note.id}-body`} hidden>
+              {note.summary && <p class="mis-note-summary">{note.summary}</p>}
+              {note.points.length > 0 && (
+                <ul class="mis-points">
+                  {note.points.map((point) => (
+                    <li>
+                      <span>{point.label}</span>
+                      <strong>{point.value}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {note.memo && (
+                <p class="mis-memo"><span>口诀</span>{note.memo}</p>
+              )}
+              {note.traps.length > 0 && (
+                <ul class="mis-traps">
+                  {note.traps.map((trap) => (
+                    <li><i class="solitude fas fa-triangle-exclamation" aria-hidden="true" />{trap}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <p class="mis-empty" data-note-empty hidden>
+        <i class="solitude fas fa-inbox" aria-hidden="true" />没有符合条件的考点，换个筛选试试。
+      </p>
+    </div>
   </section>
 
   <section class="cpa-card mis-quiz" data-quiz hidden>
@@ -323,7 +457,9 @@ const quizPayload = enriched.map((i) => ({
     const countText = root.querySelector<HTMLElement>('[data-count-text]')!;
     const searchInput = root.querySelector<HTMLInputElement>('[data-search-input]')!;
     const searchClear = root.querySelector<HTMLElement>('[data-search-clear]')!;
-    const rows = Array.from(root.querySelectorAll<HTMLElement>('.mis-item'));
+    const rows = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-list] .mis-item'),
+    );
     const state = { subject: '全部', chapter: '全部', status: '全部', q: '' };
 
     const applyFilter = () => {
@@ -343,7 +479,9 @@ const quizPayload = enriched.map((i) => ({
       searchClear.hidden = !state.q;
     };
 
-    for (const pill of Array.from(root.querySelectorAll<HTMLElement>('.mis-pill'))) {
+    for (const pill of Array.from(
+      root.querySelectorAll<HTMLElement>('[data-pane="mistakes"] .mis-pill'),
+    )) {
       pill.addEventListener('click', () => {
         const kind = pill.dataset.filter as 'subject' | 'chapter' | 'status';
         const value = pill.dataset.value ?? '全部';
@@ -376,6 +514,92 @@ const quizPayload = enriched.map((i) => ({
       searchInput.focus();
     });
 
+    /* ---------- 考点：筛选 ---------- */
+    const noteRows = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-note-list] .mis-note'),
+    );
+    const noteEmpty = root.querySelector<HTMLElement>('[data-note-empty]')!;
+    const noteCount = root.querySelector<HTMLElement>('[data-note-count]')!;
+    const noteSearch = root.querySelector<HTMLInputElement>('[data-note-search]')!;
+    const noteClear = root.querySelector<HTMLElement>('[data-note-clear]')!;
+    const noteState = { subject: '全部', chapter: '全部', q: '' };
+
+    const applyNoteFilter = () => {
+      let shown = 0;
+      for (const row of noteRows) {
+        const match =
+          (noteState.subject === '全部' || row.dataset.subject === noteState.subject) &&
+          (noteState.chapter === '全部' || row.dataset.chapter === noteState.chapter) &&
+          (!noteState.q || (row.dataset.search ?? '').includes(noteState.q));
+        row.hidden = !match;
+        if (match) shown++;
+      }
+      noteEmpty.hidden = shown > 0;
+      noteCount.textContent =
+        shown === noteRows.length
+          ? `共 ${noteRows.length} 条`
+          : `筛选出 ${shown} / ${noteRows.length} 条`;
+      noteClear.hidden = !noteState.q;
+    };
+
+    for (const pill of Array.from(
+      root.querySelectorAll<HTMLElement>('[data-note-filter="subject"]'),
+    )) {
+      pill.addEventListener('click', () => {
+        noteState.subject = pill.dataset.value ?? '全部';
+        for (const sib of Array.from(
+          pill.parentElement?.querySelectorAll('.mis-pill') ?? [],
+        )) {
+          sib.classList.toggle('is-active', sib === pill);
+        }
+        applyNoteFilter();
+      });
+    }
+
+    root.querySelector<HTMLSelectElement>('[data-note-filter="chapter"]')?.addEventListener(
+      'change',
+      (event) => {
+        noteState.chapter = (event.currentTarget as HTMLSelectElement).value;
+        applyNoteFilter();
+      },
+    );
+
+    noteSearch.addEventListener('input', () => {
+      noteState.q = noteSearch.value.trim().toLowerCase();
+      applyNoteFilter();
+    });
+    noteClear.addEventListener('click', () => {
+      noteSearch.value = '';
+      noteState.q = '';
+      applyNoteFilter();
+      noteSearch.focus();
+    });
+
+    /* ---------- 内容切换：错题 / 考点 ---------- */
+    const panes: Record<string, HTMLElement> = {
+      mistakes: root.querySelector<HTMLElement>('[data-pane="mistakes"]')!,
+      notes: root.querySelector<HTMLElement>('[data-pane="notes"]')!,
+    };
+    const viewSwitch = root.querySelector<HTMLElement>('[data-view-switch]')!;
+    const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-tab]'));
+
+    const setTab = (name: 'mistakes' | 'notes') => {
+      for (const [key, pane] of Object.entries(panes)) pane.hidden = key !== name;
+      for (const tab of tabs) {
+        const active = tab.dataset.tab === name;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+      }
+      // 自测只覆盖错题，考点页不展示视图切换
+      viewSwitch.hidden = name !== 'mistakes';
+    };
+    for (const tab of tabs) {
+      tab.addEventListener('click', () =>
+        setTab((tab.dataset.tab as 'mistakes' | 'notes') ?? 'mistakes'),
+      );
+    }
+    setTab('mistakes');
+
     for (const head of Array.from(root.querySelectorAll<HTMLElement>('.mis-item-head'))) {
       head.addEventListener('click', () => {
         const open = head.getAttribute('aria-expanded') === 'true';
@@ -389,12 +613,16 @@ const quizPayload = enriched.map((i) => ({
       const id = location.hash.replace('#', '');
       if (!id) return;
       const row = root.querySelector<HTMLElement>(`#${id}`);
-      const head = row?.querySelector<HTMLElement>('.mis-item-head');
-      if (row && head) {
+      if (!row) return;
+      // 锚点可能落在考点区，先切到对应标签
+      const isNote = row.classList.contains('mis-note');
+      setTab(isNote ? 'notes' : 'mistakes');
+      const head = row.querySelector<HTMLElement>('.mis-item-head');
+      if (head) {
         head.setAttribute('aria-expanded', 'true');
         const body = root.querySelector<HTMLElement>(`#${id}-body`);
         if (body) body.hidden = false;
-        row.scrollIntoView({ block: 'center' });
+        row.scrollIntoView({ block: 'start' });
       }
     };
     openByHash();
@@ -652,6 +880,7 @@ const quizPayload = enriched.map((i) => ({
     }
 
     applyFilter();
+    applyNoteFilter();
   };
 
   init();

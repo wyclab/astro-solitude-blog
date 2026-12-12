@@ -717,6 +717,96 @@ body[data-type='mistakes'] #page {
   font-size: 12px;
 }
 
+/* ---------- 内容切换：错题 / 考点 ---------- */
+.mis-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 0;
+  border-bottom: 1px solid var(--cpa-line);
+}
+
+.mis-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border: 0;
+  background: none;
+  color: var(--efu-secondtext);
+  font-size: 13.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color .15s;
+}
+
+.mis-tab:hover {
+  color: var(--efu-fontcolor);
+}
+
+.mis-tab em {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cpa-surface-2);
+  color: inherit;
+  font-size: 11px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.mis-tab.is-active {
+  color: var(--efu-fontcolor);
+  font-weight: 600;
+}
+
+.mis-tab.is-active::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: -1px;
+  left: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--efu-main);
+}
+
+/* ---------- 考点卡 ---------- */
+.mis-note .mis-item-head {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+}
+
+.mis-note .mis-item-id {
+  text-transform: uppercase;
+}
+
+.mis-note-summary {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--efu-main) 7%, transparent);
+  color: var(--efu-fontcolor);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.mis-memo {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--efu-main);
+  border-radius: 0 8px 8px 0;
+  background: var(--cpa-surface-2);
+  color: var(--efu-fontcolor);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.mis-memo span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--efu-main);
+  font-size: 11px;
+}
+
 @media screen and (max-width: 768px) {
   .mis-item-head {
     grid-template-columns: 30px minmax(0, 1fr) auto;

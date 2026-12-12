@@ -7,6 +7,7 @@ tags:
 - 出差
 - 灵感
 - 民企
+cover: 'https://static.667667.xyz/2026/2026-12-12-uj5vhz.webp'
 ---
 
 

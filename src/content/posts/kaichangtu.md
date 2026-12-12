@@ -6,6 +6,7 @@ categories:
 tags:
 - 自驾
 - 吐槽
+cover: 'https://static.667667.xyz/2026/2026-12-12-przxfc.webp'
 ---
 
 

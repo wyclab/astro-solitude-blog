@@ -6,6 +6,7 @@ categories:
 tags:
 - 感悟
 - 人生
+cover: 'https://static.667667.xyz/2026/2026-12-12-6ut6y5.webp'
 ---
 
 

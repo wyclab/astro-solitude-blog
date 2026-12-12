@@ -6,6 +6,7 @@ categories:
 tags:
 - 读书笔记
 - 金融
+cover: 'https://static.667667.xyz/2026/2026-12-12-7dqgkd.webp'
 ---
 
 

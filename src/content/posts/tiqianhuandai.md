@@ -7,6 +7,7 @@ tags:
 - 房地产
 - 经济
 - 银行
+cover: 'https://static.667667.xyz/2026/2026-12-12-ghfvrm.webp'
 ---
 
 

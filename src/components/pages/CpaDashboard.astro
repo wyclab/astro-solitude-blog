@@ -12,10 +12,12 @@ const DAY = 86400000;
 const isoOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六'];
 
-/* 口径：listen = 听课时长，practice = 做题时长，学习时长 = 听课 + 做题 */
+/* 口径：listen = 听课时长，read = 看书时长，practice = 做题时长
+   学习时长 = 听课 + 看书 + 做题 */
 const rawData = data as {
   listen?: Record<string, number>;
   daily?: Record<string, number>;
+  read?: Record<string, number>;
   practice?: Record<string, number>;
   practiceCount?: number;
 };
@@ -24,17 +26,25 @@ const listen: Record<string, number> = {
   ...(rawData.daily ?? {}),
   ...(rawData.listen ?? {}),
 };
+const read: Record<string, number> = rawData.read ?? {};
 const practice: Record<string, number> = rawData.practice ?? {};
 const practiceCount = rawData.practiceCount ?? 0;
-const keys = [...new Set([...Object.keys(listen), ...Object.keys(practice)])].sort();
+const keys = [
+  ...new Set([
+    ...Object.keys(listen),
+    ...Object.keys(read),
+    ...Object.keys(practice),
+  ]),
+].sort();
 const refMs = keys.length
   ? Date.parse(`${keys[keys.length - 1]}T00:00:00Z`)
   : Date.now();
 const ref = isoOf(refMs);
 const shift = (n: number) => refMs + n * DAY;
 const listenOf = (key: string) => listen[key] ?? 0;
+const readOf = (key: string) => read[key] ?? 0;
 const practiceOf = (key: string) => practice[key] ?? 0;
-const studyOf = (key: string) => listenOf(key) + practiceOf(key);
+const studyOf = (key: string) => listenOf(key) + readOf(key) + practiceOf(key);
 const shortDate = (key: string) => `${+key.slice(5, 7)}/${+key.slice(8, 10)}`;
 const weekdayOf = (key: string) =>
   WEEKDAY[new Date(`${key}T00:00:00Z`).getUTCDay()];
@@ -45,38 +55,48 @@ const spanDays = Math.min(
   30,
   Math.max(7, Math.round((refMs - firstMs) / DAY) + 1),
 );
+/* 日期标签密度：窗口越长，抽稀越多，避免标签互相压字 */
+const labelStep = spanDays > 21 ? 4 : spanDays > 14 ? 3 : spanDays > 8 ? 2 : 1;
 const recent = Array.from({ length: spanDays }, (_, i) => {
   const key = isoOf(shift(i - (spanDays - 1)));
   const listened = listenOf(key);
+  const readMin = readOf(key);
   const practiced = practiceOf(key);
   return {
     key,
     label: shortDate(key),
+    showLabel: (spanDays - 1 - i) % labelStep === 0,
     weekday: weekdayOf(key),
     listen: listened,
+    read: readMin,
     practice: practiced,
-    study: listened + practiced,
+    study: listened + readMin + practiced,
   };
 });
+const goal = data.goalMinutesPerDay;
 const chartMax = Math.max(60, ...recent.map((d) => d.study));
-const scaleMax = Math.ceil(chartMax / 30) * 30;
+// 目标线始终预留约 10% 顶部空间，避免贴顶时标签压到图例
+const scaleMax = Math.ceil(Math.max(chartMax, goal / 0.9) / 30) * 30;
 const heightPct = (minutes: number) =>
   minutes > 0 ? Math.max(4, (minutes / scaleMax) * 100) : 0;
 const sharePct = (part: number, whole: number) =>
   whole > 0 ? (part / whole) * 100 : 0;
-const goal = data.goalMinutesPerDay;
 const goalPct = Math.min(100, (goal / scaleMax) * 100);
 
 /* ---- 汇总 ---- */
 const listenValues = Object.values(listen);
+const readValues = Object.values(read);
 const practiceValues = Object.values(practice);
 const totalListen = listenValues.reduce((sum, m) => sum + m, 0);
+const totalRead = readValues.reduce((sum, m) => sum + m, 0);
 const totalPractice = practiceValues.reduce((sum, m) => sum + m, 0);
-const totalStudy = totalListen + totalPractice;
+const totalStudy = totalListen + totalRead + totalPractice;
 const listenDays = listenValues.filter((m) => m > 0).length;
+const readDays = readValues.filter((m) => m > 0).length;
 const practiceDays = practiceValues.filter((m) => m > 0).length;
 const studyDays = keys.filter((key) => studyOf(key) > 0).length;
 const avgListen = listenDays ? Math.round(totalListen / listenDays) : 0;
+const avgRead = readDays ? Math.round(totalRead / readDays) : 0;
 const avgPractice = practiceDays
   ? Math.round(totalPractice / practiceDays)
   : 0;
@@ -91,8 +111,9 @@ const sumRange = (
   return sum;
 };
 const weekListen = sumRange(-6, 0);
+const weekRead = sumRange(-6, 0, readOf);
 const weekPractice = sumRange(-6, 0, practiceOf);
-const weekStudy = weekListen + weekPractice;
+const weekStudy = weekListen + weekRead + weekPractice;
 const hitDays = recent.filter((d) => d.study >= goal).length;
 
 /* ---- 连续打卡（听课或做题任一项有记录即算） ---- */
@@ -240,7 +261,7 @@ const statusText: Record<string, string> = {
     <li class="cpa-kpi">
       <span class="cpa-kpi-label">累计学习</span>
       <strong class="cpa-kpi-value">{hours(totalStudy)}<em>小时</em></strong>
-      <span class="cpa-kpi-foot">听课 {hours(totalListen)} 小时 · 做题 {hours(totalPractice)} 小时</span>
+      <span class="cpa-kpi-foot">听课 {hours(totalListen)} + 看书 {hours(totalRead)} + 做题 {hours(totalPractice)} 小时</span>
     </li>
     <li class="cpa-kpi">
       <span class="cpa-kpi-label">连续打卡</span>
@@ -315,12 +336,13 @@ const statusText: Record<string, string> = {
   <div class="cpa-grid">
     <section class="cpa-card cpa-chart-card">
       <div class="cpa-card-head">
-        <h2><i class="solitude fas fa-chart-simple" aria-hidden="true"></i>每日学习时长（听课 + 做题）</h2>
+        <h2><i class="solitude fas fa-chart-simple" aria-hidden="true"></i>每日学习时长</h2>
         <span class="cpa-chip">近 {spanDays} 天</span>
       </div>
       <ul class="cpa-legend">
-        <li><i class="cpa-legend-swatch is-listen" aria-hidden="true"></i>听课时长</li>
-        <li><i class="cpa-legend-swatch is-practice" aria-hidden="true"></i>做题时长</li>
+        <li><i class="cpa-legend-swatch is-listen" aria-hidden="true"></i>听课</li>
+        <li><i class="cpa-legend-swatch is-read" aria-hidden="true"></i>看书</li>
+        <li><i class="cpa-legend-swatch is-practice" aria-hidden="true"></i>做题</li>
       </ul>
       <div class="cpa-chart" style={`--cpa-goal:${goalPct / 100}`}>
         <div class="cpa-chart-goal" aria-hidden="true"><span>{goal} 分钟学习目标</span></div>
@@ -338,13 +360,17 @@ const statusText: Record<string, string> = {
                     },
                   ]}
                   style={`height:${heightPct(day.study)}%`}
-                  data-tip={`${day.label} 周${day.weekday} · 听课 ${day.listen} 分 · 做题 ${day.practice} 分 · 学习 ${day.study} 分`}
+                  data-tip={`${day.label} 周${day.weekday} · 听课 ${day.listen} 分 · 看书 ${day.read} 分 · 做题 ${day.practice} 分 · 学习 ${day.study} 分`}
                 >
                   {day.study > 0 && (
                     <>
                       <span
                         class="cpa-bar-seg is-listen"
                         style={`height:${sharePct(day.listen, day.study)}%`}
+                      />
+                      <span
+                        class="cpa-bar-seg is-read"
+                        style={`height:${sharePct(day.read, day.study)}%`}
                       />
                       <span
                         class="cpa-bar-seg is-practice"
@@ -354,7 +380,7 @@ const statusText: Record<string, string> = {
                   )}
                 </div>
               </div>
-              <span class="cpa-bar-label">{day.label}</span>
+              <span class="cpa-bar-label">{day.showLabel ? day.label : ''}</span>
             </div>
           ))}
         </div>
@@ -362,6 +388,7 @@ const statusText: Record<string, string> = {
       <ul class="cpa-chart-foot">
         <li><span>学习日均</span><strong>{avgStudy} 分钟</strong></li>
         <li><span>听课日均</span><strong>{avgListen} 分钟</strong></li>
+        <li><span>看书日均</span><strong>{avgRead} 分钟</strong></li>
         <li><span>做题日均</span><strong>{avgPractice} 分钟</strong></li>
         <li><span>单日最高</span><strong>{Math.max(...recent.map((d) => d.study))} 分钟</strong></li>
         <li><span>达标天数</span><strong>{hitDays} / {spanDays}</strong></li>
@@ -382,12 +409,14 @@ const statusText: Record<string, string> = {
           <p class="cpa-total-value">{practiceCount}<span>题</span></p>
         </div>
       </div>
-      <p class="cpa-total-sub">听课 {hours(totalListen)} 小时 + 做题 {hours(totalPractice)} 小时 · 平均每天 {avgStudy} 分钟</p>
+      <p class="cpa-total-sub">听课 {hours(totalListen)} + 看书 {hours(totalRead)} + 做题 {hours(totalPractice)} 小时 · 平均每天 {avgStudy} 分钟</p>
       <ul class="cpa-total-list">
         <li><span>本周学习</span><strong>{hours(weekStudy)} 小时</strong></li>
         <li><span>本周听课</span><strong>{hours(weekListen)} 小时</strong></li>
+        <li><span>本周看书</span><strong>{hours(weekRead)} 小时</strong></li>
         <li><span>本周做题</span><strong>{hours(weekPractice)} 小时</strong></li>
         <li><span>累计听课</span><strong>{hours(totalListen)} 小时</strong></li>
+        <li><span>累计看书</span><strong>{hours(totalRead)} 小时</strong></li>
         <li><span>累计做题</span><strong>{hours(totalPractice)} 小时</strong></li>
         <li><span>学习日</span><strong>{studyDays} 天</strong></li>
       </ul>

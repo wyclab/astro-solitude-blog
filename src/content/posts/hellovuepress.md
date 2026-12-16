@@ -5,6 +5,7 @@ categories:
 - 建站
 tags:
 - 建站笔记
+cover: '/img/posts/hellovuepress-cover.jpg'
 ---
 
 
